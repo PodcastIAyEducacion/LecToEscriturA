@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Gran Aventura de Mario y Pikachu</title>
+<link href="https://fonts.googleapis.com/css2?family=Schoolbell&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Schoolbell',cursive;background:#060d1f;color:#fff;width:100vw;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.9),transparent),radial-gradient(1px 1px at 78% 8%,rgba(255,255,255,.8),transparent),radial-gradient(2px 2px at 30% 80%,rgba(255,203,5,.6),transparent),radial-gradient(1px 1px at 90% 45%,rgba(255,255,255,.8),transparent),radial-gradient(2px 2px at 65% 25%,rgba(255,203,5,.5),transparent),radial-gradient(1px 1px at 55% 90%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 85% 70%,rgba(255,255,255,.9),transparent);pointer-events:none;z-index:0;}
+#top-bar{position:relative;z-index:10;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);padding:8px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;border-bottom:2px solid rgba(255,203,5,.2);}
+#chars-top{font-size:1.4rem;}
+#progress-track{flex:1;height:22px;background:rgba(255,255,255,.08);border-radius:11px;border:2px solid rgba(255,255,255,.15);overflow:hidden;}
+#progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#ffcb05,#ff6b35,#e52521);border-radius:11px;transition:width 1.5s cubic-bezier(.4,0,.2,1);}
+#phase-label{font-size:.95rem;color:#ffcb05;white-space:nowrap;min-width:70px;text-align:right;}
+#game-area{flex:1;position:relative;z-index:1;overflow:hidden;}
+.screen{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:14px 18px;gap:12px;overflow-y:auto;}
+.screen.active{display:flex;animation:screenIn .5s ease;}
+@keyframes screenIn{from{opacity:0;transform:scale(.96) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.title-main{font-size:clamp(1.5rem,3.5vw,2.6rem);color:#ffcb05;text-shadow:3px 3px 0 #e52521,5px 5px 12px rgba(0,0,0,.6);text-align:center;line-height:1.2;}
+.title-adv{font-size:clamp(1rem,2.2vw,1.55rem);color:#b3e5fc;text-align:center;text-shadow:1px 1px 4px rgba(0,0,0,.8);}
+.text-story{font-size:clamp(1rem,2vw,1.35rem);text-align:center;line-height:1.55;background:rgba(0,0,0,.45);border-radius:16px;padding:14px 22px;max-width:680px;width:100%;border:2px solid rgba(255,255,255,.1);}
+.text-inst{font-size:clamp(1rem,2vw,1.3rem);text-align:center;color:#b3e5fc;max-width:650px;line-height:1.4;}
+.word-card{font-size:clamp(1.7rem,3.8vw,2.5rem);letter-spacing:6px;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 26px;text-align:center;}
+.btn{font-family:'Schoolbell',cursive;font-size:clamp(1rem,2vw,1.35rem);padding:13px 28px;border:none;border-radius:18px;cursor:pointer;transition:transform .12s,box-shadow .12s;box-shadow:0 6px 0 rgba(0,0,0,.45);min-height:58px;min-width:130px;}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.45);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.btn-start{background:#4caf50;color:#fff;font-size:1.7rem;padding:18px 52px;}
+.btn-green{background:#4caf50;color:#fff;}
+.btn-yellow{background:#ffcb05;color:#1a1a1a;}
+.btn-red{background:#e52521;color:#fff;}
+.btn-blue{background:#1976d2;color:#fff;}
+.btn-purple{background:#7b1fa2;color:#fff;}
+.btn-orange{background:#f57c00;color:#fff;}
+.btn-teal{background:#00897b;color:#fff;}
+.mario-btn{background:#e52521;color:#fff;border:none;border-radius:50%;width:74px;height:74px;font-size:1.75rem;cursor:pointer;box-shadow:0 5px 0 #8b0000;transition:transform .1s,box-shadow .1s;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;}
+.mario-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8b0000;}
+.mario-btn.hidden{opacity:0;pointer-events:none;transition:opacity .5s;}
+.mario-btn.visible{opacity:1;pointer-events:all;}
+.speak-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.speak-hint{font-size:.88rem;color:#ffcb05;text-align:center;max-width:200px;opacity:0;transition:opacity .5s;}
+.speak-hint.visible{opacity:1;}
+.char-big{font-size:clamp(2.8rem,7vw,4.5rem);animation:charFloat 3s ease-in-out infinite;filter:drop-shadow(2px 4px 8px rgba(0,0,0,.5));}
+.char-sm{font-size:2rem;animation:charFloat 3s ease-in-out infinite;}
+@keyframes charFloat{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-10px) rotate(2deg);}}
+.chars-row{display:flex;gap:20px;align-items:flex-end;justify-content:center;flex-wrap:wrap;}
+.char-col{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.char-label{font-size:1rem;color:#ffcb05;text-align:center;}
+.match-wrap{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;}
+.match-col{display:flex;flex-direction:column;gap:10px;}
+.match-item{background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 18px;cursor:pointer;text-align:center;transition:all .2s;min-width:130px;min-height:68px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-family:'Schoolbell',cursive;}
+.match-item:hover{background:rgba(255,255,255,.18);transform:scale(1.04);}
+.match-item.selected{border-color:#ffcb05;background:rgba(255,203,5,.2);}
+.match-item.matched{border-color:#4caf50;background:rgba(76,175,80,.18);opacity:.7;pointer-events:none;}
+.match-item.wrong{animation:shake .4s;border-color:#e52521;}
+.m-emoji{font-size:2.4rem;}
+.m-word{font-size:1.4rem;letter-spacing:3px;}
+.opts-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.opt-btn{font-family:'Schoolbell',cursive;font-size:clamp(1.2rem,2.5vw,1.85rem);padding:13px 22px;min-width:72px;min-height:62px;border:3px solid rgba(255,255,255,.25);border-radius:14px;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;transition:all .2s;letter-spacing:3px;}
+.opt-btn:hover{background:rgba(255,255,255,.28);transform:scale(1.06);}
+.opt-btn.ok{background:#4caf50;border-color:#4caf50;animation:popOk .5s;}
+.opt-btn.err{background:#e52521;border-color:#e52521;animation:shake .4s;}
+.img-choices{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;}
+.img-choice{background:rgba(255,255,255,.09);border:4px solid rgba(255,255,255,.25);border-radius:18px;padding:18px;cursor:pointer;text-align:center;transition:all .2s;min-width:120px;}
+.img-choice:hover{transform:scale(1.06);background:rgba(255,255,255,.18);}
+.img-choice .big-em{font-size:3.3rem;}
+.img-choice .lbl{font-family:'Schoolbell',cursive;font-size:1.2rem;margin-top:6px;}
+.img-choice.ok{border-color:#4caf50;background:rgba(76,175,80,.18);}
+.img-choice.err{border-color:#e52521;animation:shake .4s;}
+.syl-piece{font-size:1.45rem;padding:10px 16px;border-radius:12px;cursor:pointer;border:3px solid rgba(255,255,255,.25);background:rgba(255,255,255,.09);color:#fff;transition:all .2s;min-width:58px;text-align:center;font-family:'Schoolbell',cursive;}
+.syl-piece:hover{background:rgba(255,255,255,.22);transform:scale(1.05);}
+.syl-piece.used{opacity:.25;cursor:default;pointer-events:none;}
+.syl-result{display:flex;gap:5px;min-height:54px;align-items:center;background:rgba(0,0,0,.3);border-radius:12px;padding:8px 16px;border:2px dashed rgba(255,255,255,.25);min-width:180px;flex-wrap:wrap;justify-content:center;}
+.syl-placed{font-size:1.45rem;color:#ffcb05;padding:5px 10px;border-radius:8px;background:rgba(255,203,5,.12);animation:popOk .3s ease;font-family:'Schoolbell',cursive;}
+.footprint{width:80px;height:80px;background:rgba(255,255,255,.09);border:3px solid rgba(255,255,255,.25);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;cursor:pointer;transition:all .2s;position:relative;font-family:'Schoolbell',cursive;text-align:center;}
+.footprint::before{content:'🐾';position:absolute;top:-5px;left:-5px;font-size:.75rem;}
+.footprint:hover{background:rgba(255,255,255,.22);transform:scale(1.08);}
+.footprint.ok{border-color:#4caf50;background:rgba(76,175,80,.25);}
+.footprint.err{border-color:#e52521;animation:shake .4s;}
+.word-builder{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:55px;align-items:center;background:rgba(0,0,0,.3);border-radius:14px;padding:10px 18px;border:2px dashed rgba(255,255,255,.25);min-width:180px;}
+.built-syl{font-size:1.7rem;color:#ffcb05;padding:4px 8px;background:rgba(255,203,5,.12);border-radius:8px;border:2px solid rgba(255,203,5,.35);animation:popOk .3s ease;font-family:'Schoolbell',cursive;}
+.teacher-box{background:linear-gradient(135deg,#1a0533,#0d1b4d);border:4px solid #7c4dff;border-radius:24px;padding:22px 28px;max-width:740px;width:100%;text-align:center;box-shadow:0 0 40px rgba(124,77,255,.35);}
+.teacher-icon{font-size:3.5rem;margin-bottom:8px;}
+.teacher-ttl{font-size:1.4rem;color:#ce93d8;margin-bottom:8px;}
+.student-msg{font-size:clamp(1.1rem,2.2vw,1.5rem);color:#fff;background:rgba(255,255,255,.07);border-radius:14px;padding:14px;margin:10px 0;line-height:1.55;}
+.teacher-inst{font-size:clamp(.9rem,1.8vw,1.1rem);color:#b3bef5;background:rgba(0,0,0,.4);border-radius:12px;padding:14px;margin:10px 0;text-align:left;border-left:4px solid #7c4dff;line-height:1.55;}
+.teacher-inst strong{color:#ffcb05;display:block;margin-bottom:6px;}
+.reward-wrap{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;}
+.guest-char{font-size:clamp(3rem,8vw,5rem);animation:bounce .8s ease infinite alternate;}
+@keyframes bounce{from{transform:translateY(0) scale(1);}to{transform:translateY(-18px) scale(1.05);}}
+.stone{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#78909c,#37474f);border:3px solid #546e7a;display:flex;align-items:center;justify-content:center;font-size:1.2rem;cursor:pointer;transition:all .2s;box-shadow:3px 5px 10px rgba(0,0,0,.5);text-align:center;padding:5px;font-family:'Schoolbell',cursive;}
+.stone:hover{transform:scale(1.1) translateY(-3px);}
+.stone.placed{background:radial-gradient(circle at 30% 30%,#4caf50,#2e7d32);border-color:#81c784;cursor:default;}
+.stone.err{animation:shake .4s;}
+.plank{width:98px;height:80px;background:linear-gradient(180deg,#8d6e63,#5d4037);border:3px solid #4e342e;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:.95rem;padding:5px;text-align:center;transition:all .3s;font-family:'Schoolbell',cursive;}
+.plank.active{border-color:#ffcb05;box-shadow:0 0 16px rgba(255,203,5,.5);}
+.plank.placed{background:linear-gradient(180deg,#4caf50,#388e3c);border-color:#2e7d32;}
+.em-disp{font-size:clamp(3rem,7vw,4.5rem);text-align:center;}
+.feedback{font-size:1.3rem;min-height:30px;color:#4caf50;text-align:center;}
+#confetti-box{position:fixed;inset:0;pointer-events:none;z-index:100;}
+.cf-piece{position:absolute;animation:cfFall linear forwards;}
+@keyframes cfFall{0%{transform:rotate(0deg) scale(1);opacity:1;top:-20px;}100%{transform:rotate(720deg) scale(.3);opacity:0;top:110vh;}}
+#name-input{font-family:'Schoolbell',cursive;font-size:2rem;padding:14px 18px;border-radius:14px;border:4px solid rgba(255,255,255,.35);background:rgba(255,255,255,.09);color:#fff;text-align:center;width:100%;max-width:380px;letter-spacing:3px;}
+#name-input::placeholder{color:rgba(255,255,255,.35);}
+#diploma{background:linear-gradient(135deg,#fff8e1,#fff3cd);border:7px solid #ffcb05;border-radius:20px;padding:24px 36px;color:#333;text-align:center;max-width:580px;width:100%;box-shadow:0 0 40px rgba(255,203,5,.5);position:relative;}
+#diploma::before{content:'⭐🏅⭐';position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:1.8rem;background:#fff8e1;padding:0 10px;}
+.dip-title{font-size:1.7rem;color:#e52521;margin-bottom:8px;font-family:'Schoolbell',cursive;}
+.dip-name{font-size:2.3rem;color:#1565c0;font-family:'Schoolbell',cursive;margin:10px 0;text-decoration:underline;text-underline-offset:7px;}
+.dip-text{font-size:1.15rem;color:#555;font-family:'Schoolbell',cursive;margin:6px 0;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-10px);}75%{transform:translateX(10px);}}
+@keyframes popOk{0%{transform:scale(0);}60%{transform:scale(1.2);}100%{transform:scale(1);}}
+</style>
+</head>
+<body>
+<div id="top-bar">
+  <div id="chars-top">🍄⚡</div>
+  <div id="progress-track"><div id="progress-fill"></div></div>
+  <div id="phase-label">Inicio</div>
+</div>
+<div id="confetti-box"></div>
+<div id="game-area">
+<!-- INTRO -->
+<div class="screen active" id="s-intro">
+  <div class="title-main">🌟 La Gran Aventura 🌟</div>
+  <div class="title-adv">de Mario y Pikachu</div>
+  <div class="chars-row">
+    <div class="char-col"><div class="char-big">🍄</div><div class="char-label">Mario</div></div>
+    <div style="font-size:1.6rem;padding-bottom:25px;color:#ff6b35;">💛</div>
+    <div class="char-col"><div class="char-big" style="animation-delay:.6s;">⚡</div><div class="char-label">Pikachu</div></div>
+  </div>
+  <div class="text-story">¡Mario y Pikachu se han perdido! Se necesitan el uno al otro. Tú eres el único que puede ayudarles a reencontrarse. ¿Estás preparado para la gran aventura? 🌟</div>
+  <button class="btn btn-start" onclick="goScreen('s-1-0')">¡Empezar! 🎮</button>
+</div>
+
+<!-- FASE 1 INTRO -->
+<div class="screen" id="s-1-0">
+  <div class="title-main">🍄 Fase 1</div>
+  <div class="title-adv">Mario manda una señal</div>
+  <div class="char-big">🍄</div>
+  <div class="text-story">Mario está perdido en un mundo desconocido. Ha lanzado una señal de socorro. ¡Ayúdale a encontrar el camino! Supera las tres pruebas de esta fase.</div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+    <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:10px 16px;text-align:center;font-size:1rem;">Prueba 1<br>Une imagen<br>con palabra</div>
+    <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:10px 16px;text-align:center;font-size:1rem;">Prueba 2<br>Letra que<br>falta</div>
+    <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:10px 16px;text-align:center;font-size:1rem;">Prueba 3<br>Escucha<br>y elige</div>
+  </div>
+  <button class="btn btn-yellow" onclick="initF11();goScreen('s-1-1')">¡Vamos! 🍄</button>
+</div>
+
+<!-- F1.1 MATCH -->
+<div class="screen" id="s-1-1">
+  <div class="title-main">🍄 Prueba 1 — Une imagen con su palabra</div>
+  <div class="text-inst">Pulsa una imagen y luego su palabra. ¡Tú puedes!</div>
+  <div class="match-wrap">
+    <div class="match-col" id="imgs-col"></div>
+    <div style="font-size:2rem;display:flex;align-items:center;">➡️</div>
+    <div class="match-col" id="words-col"></div>
+  </div>
+  <div class="speak-wrap">
+    <button class="mario-btn hidden" id="spk-1-1" onclick="speakWord(currentMatchWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+    <div class="speak-hint" id="sph-1-1">¿Ya lo intentaste tú solo? ¡Ahora pulsa a Mario para escuchar!</div>
+  </div>
+  <div class="feedback" id="fb-1-1"></div>
+</div>
+
+<!-- F1.2 LETRA FALTA -->
+<div class="screen" id="s-1-2">
+  <div class="title-main">🍄 Prueba 2 — ¿Qué letra falta?</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:560px;">
+    <div class="em-disp" id="em-1-2">🌞</div>
+    <div class="text-inst">Mira bien la imagen. ¿Qué letra falta en la palabra?</div>
+    <div class="word-card" id="wc-1-2"></div>
+    <div class="opts-row" id="opts-1-2"></div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-1-2" onclick="speakWord(currentLetterWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-1-2">¿Ya lo intentaste? ¡Pulsa a Mario para escuchar!</div>
+    </div>
+    <div class="feedback" id="fb-1-2"></div>
+    <div id="prog-1-2" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- F1.3 ESCUCHA -->
+<div class="screen" id="s-1-3">
+  <div class="title-main">🍄 Prueba 3 — ¿Qué dice Mario?</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:600px;">
+    <div class="text-inst">Mario te dice una palabra. ¡Escúchala y elige la imagen correcta!</div>
+    <button class="btn btn-red" onclick="playAudioQ()">🍄 Escucha a Mario</button>
+    <div class="img-choices" id="choices-1-3"></div>
+    <div class="feedback" id="fb-1-3"></div>
+    <div id="prog-1-3" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- RECOMPENSA F1 -->
+<div class="screen" id="s-rew-1">
+  <div class="reward-wrap">
+    <div class="title-main">🌟 ¡Lo has conseguido! 🌟</div>
+    <div class="guest-char">🦕</div>
+    <div style="font-size:1.2rem;color:#ffcb05;">¡Yoshi ha venido a celebrarlo contigo!</div>
+    <div class="text-story">¡Mario ya sabe que estás aquí! Siente tu ayuda y sigue buscando el camino. ¡Eres increíble!</div>
+    <button class="btn btn-green" onclick="goScreen('s-2-0')">¡Siguiente fase! ⚡</button>
+  </div>
+</div>
+
+<!-- FASE 2 INTRO -->
+<div class="screen" id="s-2-0">
+  <div class="title-main">⚡ Fase 2</div>
+  <div class="title-adv">Pikachu deja una pista</div>
+  <div class="char-big" style="animation-delay:.3s;">⚡</div>
+  <div class="text-story">Pikachu ha encontrado unas huellas misteriosas y deja pistas para que el alumno las descifre. ¡Cada pista acerca a Mario y Pikachu!</div>
+  <button class="btn btn-yellow" onclick="initF21();goScreen('s-2-1')">¡Vamos! ⚡</button>
+</div>
+
+<!-- F2.1 HUELLAS — 3 palabras -->
+<div class="screen" id="s-2-1">
+  <div class="title-main">⚡ Prueba 1 — Las huellas de Pikachu</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:640px;">
+    <div class="text-inst">Pikachu ha dejado huellas con sílabas. ¡Pulsa las sílabas en orden para formar la palabra!</div>
+    <div class="em-disp" id="em-2-1">🐾</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;" id="feet-2-1"></div>
+    <div style="font-size:1rem;color:#aaa;">Tu palabra:</div>
+    <div class="word-builder" id="wb-2-1"></div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-2-1" onclick="speakWord(currentFeetTarget)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-2-1">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+    </div>
+    <div class="feedback" id="fb-2-1"></div>
+    <div id="prog-2-1" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- F2.2 PROFE -->
+<div class="screen" id="s-2-2">
+  <div class="teacher-box">
+    <div class="teacher-icon">👩‍🏫</div>
+    <div class="teacher-ttl">¡Momento especial!</div>
+    <div class="student-msg">⚡ Pikachu dice: <em>"¡Para! Ahora atiende a tu profe. Te va a enseñar algo especial. ¡Escúchale bien!"</em></div>
+    <div class="teacher-inst"><strong>📋 Instrucciones para el docente:</strong>Elige una frase corta o dos o tres palabras de un libro o tarjeta que hayas preparado. Muéstraselas al alumno y pídele que las lea en voz alta contigo. Cuando lo haya hecho, pulsa el botón para continuar.</div>
+    <button class="btn teacher-btn" style="margin-top:14px;" onclick="initDoor();goScreen('s-2-3')">✅ ¡Superado! Continuamos</button>
+  </div>
+</div>
+
+<!-- F2.3 PUERTA SECRETA -->
+<div class="screen" id="s-2-3">
+  <div class="title-main">⚡ Prueba 3 — La puerta secreta</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:600px;">
+    <div class="text-inst">Pikachu ha encontrado una puerta con cerrojos. Lee cada palabra e identifica la imagen. ¡Pulsa a Mario para escuchar!</div>
+    <div id="door-item" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;">
+      <div class="word-card" id="door-word" style="font-size:2rem;letter-spacing:5px;"></div>
+      <div class="img-choices" id="door-choices"></div>
+      <div class="speak-wrap">
+        <button class="mario-btn hidden" id="spk-2-3" onclick="speakWord(currentDoorWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+        <div class="speak-hint" id="sph-2-3">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+      </div>
+    </div>
+    <div class="feedback" id="fb-2-3"></div>
+    <div id="locks-disp" style="font-size:2rem;display:flex;gap:10px;justify-content:center;"></div>
+    <div id="prog-2-3" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- RECOMPENSA F2 -->
+<div class="screen" id="s-rew-2">
+  <div class="reward-wrap">
+    <div class="title-main">⚡ ¡Increíble! ⚡</div>
+    <div class="guest-char">🦎</div>
+    <div style="font-size:1.2rem;color:#ffcb05;">¡Charmander ha venido a celebrarlo!</div>
+    <div class="text-story">¡Pikachu ya conoce el camino! Mario y Pikachu están cada vez más cerca. ¡Sigue así!</div>
+    <button class="btn btn-green" onclick="goScreen('s-3-0')">¡Siguiente fase! 🗺️</button>
+  </div>
+</div>
+
+<!-- FASE 3 INTRO -->
+<div class="screen" id="s-3-0">
+  <div class="title-main">🗺️ Fase 3</div>
+  <div class="title-adv">El mapa secreto</div>
+  <div class="char-big">🗺️</div>
+  <div class="text-story">Mario ha encontrado un mapa que lleva hasta Pikachu, ¡pero está roto en pedazos! Hay palabras borradas con sílabas especiales: las trabadas. ¿Las conoces? ¡Vamos!</div>
+  <button class="btn btn-yellow" onclick="initF31();goScreen('s-3-1')">¡Vamos! 🗺️</button>
+</div>
+
+<!-- F3.1 PEDAZOS DEL MAPA -->
+<div class="screen" id="s-3-1">
+  <div class="title-main">🗺️ Prueba 1 — Los pedazos del mapa</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:580px;">
+    <div class="text-inst">Una parte de la palabra está borrada. ¡Elige la sílaba correcta para completarla!</div>
+    <div class="em-disp" id="em-3-1"></div>
+    <div class="word-card" id="wc-3-1"></div>
+    <div class="opts-row" id="opts-3-1"></div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-3-1" onclick="speakWord(currentMapWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-3-1">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+    </div>
+    <div class="feedback" id="fb-3-1"></div>
+    <div id="prog-3-1" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- F3.2 PROFE ESCRITURA -->
+<div class="screen" id="s-3-2">
+  <div class="teacher-box">
+    <div class="teacher-icon">👨‍🏫</div>
+    <div class="teacher-ttl">¡Tu profe tiene una misión especial!</div>
+    <div class="student-msg">🗺️ Mario dice: <em>"¡Para! Tu profe tiene algo para ti. Sigue sus instrucciones y completa lo que te pida. Cuando termines, él o ella te dará el paso."</em></div>
+    <div class="teacher-inst"><strong>📋 Instrucciones para el docente:</strong>Pide al alumno que escriba en su cuaderno cinco palabras con sílabas trabadas que hayas preparado previamente (ejemplos: TREN, BRAZO, PLATO, GLOBO, FRESA). Acompáñale mientras escribe. Cuando haya terminado, pulsa el botón para continuar.</div>
+    <button class="btn teacher-btn" style="margin-top:14px;" onclick="initF33();goScreen('s-3-3')">✅ ¡Superado! Continuamos</button>
+  </div>
+</div>
+
+<!-- F3.3 CAMINO DEL MAPA -->
+<div class="screen" id="s-3-3">
+  <div class="title-main">🗺️ Prueba 3 — El camino del mapa</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:660px;">
+    <div class="text-inst">Mario necesita tu ayuda para seguir el camino. Mira bien cada palabra e inténtala leer tú solo primero. ¡Luego elige la sílaba que falta!</div>
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;">
+      <div class="char-sm" id="mario-map" style="font-size:2.5rem;">🍄</div>
+      <div style="display:flex;gap:6px;" id="maptrack"></div>
+    </div>
+    <div style="background:rgba(101,67,33,.35);border:3px solid #a1887f;border-radius:18px;padding:16px 22px;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div class="em-disp" id="em-3-3"></div>
+      <div class="word-card" id="wc-3-3" style="font-size:2rem;letter-spacing:7px;"></div>
+      <div class="opts-row" id="opts-3-3"></div>
+    </div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-3-3" onclick="speakWord(currentMapRoadWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-3-3">¿Ya lo intentaste solo? ¡Muy bien! Ahora pulsa a Mario para escuchar.</div>
+    </div>
+    <div class="feedback" id="fb-3-3"></div>
+  </div>
+</div>
+
+<!-- RECOMPENSA F3 -->
+<div class="screen" id="s-rew-3">
+  <div class="reward-wrap">
+    <div class="title-main">🗺️ ¡El mapa está completo! 🗺️</div>
+    <div class="guest-char">👸</div>
+    <div style="font-size:1.2rem;color:#ffcb05;">¡La Princesa Peach ha venido a aplaudir!</div>
+    <div class="text-story">¡El mapa brilla y señala el camino! Mario y Pikachu están cada vez más cerca. ¡Sigues siendo un héroe!</div>
+    <button class="btn btn-green" onclick="goScreen('s-4-0')">¡Siguiente fase! 🌉</button>
+  </div>
+</div>
+
+<!-- FASE 4 INTRO -->
+<div class="screen" id="s-4-0">
+  <div class="title-main">🌉 Fase 4</div>
+  <div class="title-adv">El puente roto</div>
+  <div class="char-big">🌉</div>
+  <div class="text-story">Mario y Pikachu se acercan, ¡pero hay un puente roto que les impide encontrarse! Para reconstruirlo hay que superar tres pruebas con sílabas inversas: AL, EN, AR, IS...</div>
+  <button class="btn btn-yellow" onclick="initF41();goScreen('s-4-1')">¡Vamos! 🌉</button>
+</div>
+
+<!-- F4.1 PIEDRAS -->
+<div class="screen" id="s-4-1">
+  <div class="title-main">🌉 Prueba 1 — Las piedras del puente</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:640px;">
+    <div class="text-inst">Cada piedra tiene una sílaba. ¡Pulsa las piedras en el orden correcto para formar una palabra y cruzar el río!</div>
+    <div class="em-disp" id="em-4-1">🌊</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;" id="stones-4-1"></div>
+    <div style="font-size:1rem;color:#aaa;">Tu palabra:</div>
+    <div class="word-builder" id="wb-4-1"></div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-4-1" onclick="speakWord(currentStoneTarget)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-4-1">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+    </div>
+    <div class="feedback" id="fb-4-1"></div>
+    <div id="prog-4-1" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- F4.2 PROFE SECRETO -->
+<div class="screen" id="s-4-2">
+  <div class="teacher-box">
+    <div class="teacher-icon">🎭</div>
+    <div class="teacher-ttl" style="color:#ffcb05;font-size:1.6rem;">¡Ahora le pongo a prueba a tu profe!</div>
+    <div class="student-msg">🍄 Mario dice con cara pícara: <em>"Espera, espera… Antes de seguir, voy a ponerle una prueba a tu profe. ¡A ver si está preparado! Tú mírale bien y comprueba si lo hace bien."</em> 👀</div>
+    <div class="teacher-inst"><strong>🤫 Misión secreta para el docente:</strong>Coge un papel y escribe EN SECRETO, sin que el alumno lo vea, dos o tres palabras con sílabas inversas o trabadas. Ejemplos: ÁRBOL, ENTRE, ARCA, BRAZO, ISLA, ALTO, PLATO. Escríbelas y dobla el papel. Cuando estés listo/a, desdóblalo y enséñaselo al alumno para que las lea en voz alta. ¡Que no haga trampa!</div>
+    <button class="btn teacher-btn" style="margin-top:14px;background:#ffcb05;color:#1a1a1a;" onclick="goScreen('s-4-3')">🏆 ¡Mi profe lo ha hecho genial!</button>
+  </div>
+</div>
+
+<!-- F4.3 RECONSTRUYE PUENTE -->
+<div class="screen" id="s-4-3">
+  <div class="title-main">🌉 Prueba 3 — Reconstruye el puente</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:680px;">
+    <div class="text-inst">Hay seis tablones rotos. Lee cada palabra y elige la sílaba que falta. ¡Cada tablón que coloques reconstruye el puente!</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;" id="planks-row"></div>
+    <div style="background:rgba(0,0,0,.4);border-radius:14px;padding:14px 18px;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;" id="plank-task">
+      <div class="em-disp" id="em-4-3"></div>
+      <div class="word-card" id="wc-4-3" style="font-size:2rem;letter-spacing:6px;"></div>
+      <div class="opts-row" id="opts-4-3"></div>
+      <div class="speak-wrap">
+        <button class="mario-btn hidden" id="spk-4-3" onclick="speakWord(currentPlankWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+        <div class="speak-hint" id="sph-4-3">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+      </div>
+    </div>
+    <div class="feedback" id="fb-4-3"></div>
+  </div>
+</div>
+
+<!-- RECOMPENSA F4 -->
+<div class="screen" id="s-rew-4">
+  <div class="reward-wrap">
+    <div class="title-main">🌉 ¡El puente está listo! 🌉</div>
+    <div class="guest-char">🌿</div>
+    <div style="font-size:1.2rem;color:#ffcb05;">¡Bulbasaur está muy contento!</div>
+    <div class="text-story">¡El puente brilla y está reconstruido! Mario y Pikachu están a punto de encontrarse. ¡Eres un verdadero héroe!</div>
+    <button class="btn btn-green" onclick="goScreen('s-5-0')">¡Siguiente fase! ⛈️</button>
+  </div>
+</div>
+
+<!-- FASE 5 INTRO -->
+<div class="screen" id="s-5-0">
+  <div class="title-main">⛈️ Fase 5</div>
+  <div class="title-adv">La tormenta de letras</div>
+  <div class="char-big">⛈️</div>
+  <div class="text-story">¡Una tormenta repentina llena el cielo de letras revueltas! B y V, G y J, C y Z... ¡todo mezclado! Solo tú puedes ordenar el caos para que la tormenta amaine.</div>
+  <button class="btn btn-yellow" onclick="initF51();goScreen('s-5-1')">¡Vamos! ⛈️</button>
+</div>
+
+<!-- F5.1 LLUVIA LETRAS -->
+<div class="screen" id="s-5-1">
+  <div class="title-main">⛈️ Prueba 1 — Lluvia de letras</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:580px;">
+    <div class="text-inst">Mira la imagen. ¿Qué letra va ahí? ¡Elige la correcta entre las tres!</div>
+    <div class="em-disp" id="em-5-1"></div>
+    <div class="word-card" id="wc-5-1" style="font-size:2.3rem;letter-spacing:8px;"></div>
+    <div class="opts-row" id="opts-5-1"></div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-5-1" onclick="speakWord(currentRainWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-5-1">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+    </div>
+    <div class="feedback" id="fb-5-1"></div>
+    <div id="prog-5-1" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- F5.2 PROFE TORMENTA -->
+<div class="screen" id="s-5-2">
+  <div class="teacher-box">
+    <div class="teacher-icon">🌩️</div>
+    <div class="teacher-ttl" style="color:#ffcb05;font-size:1.5rem;">¡La tormenta tiene un secreto!</div>
+    <div class="student-msg">⛈️ Mario dice con voz misteriosa: <em>"La tormenta tiene un secreto... Solo tu profe lo conoce. ¡Escúchale bien!"</em> 👂</div>
+    <div class="teacher-inst"><strong>🤫 Misión secreta para el docente:</strong>Escribe EN SECRETO en un papel tres palabras con letras que se parecen pero suenan diferente: B y V, G y J, o C y Z. Ejemplos: VACA, BOCA, CEBRA, JIRAFA, ZAPATO, GATO, CIGÜEÑA. Dobla el papel. Cuando estés listo/a, enséñaselo y pídele que las lea en voz alta. ¡Tú decides cuándo lo ve!</div>
+    <button class="btn teacher-btn" style="margin-top:14px;background:#ffcb05;color:#1a1a1a;" onclick="initF53();goScreen('s-5-3')">🏆 ¡Mi profe conocía el secreto!</button>
+  </div>
+</div>
+
+<!-- F5.3 ORDENA EL CAOS -->
+<div class="screen" id="s-5-3">
+  <div class="title-main">⛈️ Prueba 3 — Ordena el caos</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:640px;">
+    <div class="text-inst">Las sílabas están revueltas como nubes en la tormenta. ¡Pulsa las sílabas en el orden correcto para formar la palabra!</div>
+    <div class="em-disp" id="em-5-3"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;" id="chaos-syls"></div>
+    <div style="font-size:1rem;color:#aaa;">Tu palabra:</div>
+    <div class="syl-result" id="chaos-result"></div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-5-3" onclick="speakWord(currentChaosWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-5-3">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+    </div>
+    <div class="feedback" id="fb-5-3"></div>
+    <div id="prog-5-3" style="color:#aaa;font-size:.95rem;"></div>
+  </div>
+</div>
+
+<!-- RECOMPENSA F5 -->
+<div class="screen" id="s-rew-5">
+  <div class="reward-wrap">
+    <div class="title-main">⛈️ ¡La tormenta ha pasado! ⛈️</div>
+    <div class="chars-row">
+      <div class="guest-char">🦕</div>
+      <div class="guest-char" style="animation-delay:.3s;">🐢</div>
+    </div>
+    <div style="font-size:1.2rem;color:#ffcb05;">¡Yoshi y Squirtle celebran juntos!</div>
+    <div class="text-story">¡El cielo se ha despejado! Mario y Pikachu están a punto de encontrarse. Solo queda una última prueba. ¡Lo estás haciendo genial!</div>
+    <button class="btn btn-green" onclick="goScreen('s-6-0')">¡Última fase! 🚪</button>
+  </div>
+</div>
+
+<!-- FASE 6 INTRO -->
+<div class="screen" id="s-6-0">
+  <div class="title-main">🚪 Fase 6 — La final</div>
+  <div class="title-adv">El gran reencuentro</div>
+  <div class="chars-row">
+    <div class="char-big">🍄</div>
+    <div style="font-size:2rem;padding-bottom:20px;">🚪</div>
+    <div class="char-big" style="animation-delay:.5s;">⚡</div>
+  </div>
+  <div class="text-story">Mario y Pikachu están a metros el uno del otro. Solo una última puerta les separa. Tiene cuatro cerraduras y tú eres el único que tiene las llaves. ¡Vamos a abrirla!</div>
+  <button class="btn btn-yellow" onclick="initF61();goScreen('s-6-1')">¡Última aventura! 🗝️</button>
+</div>
+
+<!-- F6.1 CERRADURAS -->
+<div class="screen" id="s-6-1">
+  <div class="title-main">🚪 Prueba 1 — Las cerraduras</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:640px;">
+    <div style="font-size:2.5rem;display:flex;gap:12px;justify-content:center;" id="locks-6-1">🔒🔒🔒</div>
+    <div class="text-inst">Cada cerradura tiene una prueba. ¡Supéralas todas para abrir la puerta!</div>
+    <div id="lock-task" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div class="em-disp" id="em-6-1"></div>
+      <div class="word-card" id="wc-6-1" style="font-size:2rem;"></div>
+      <div class="opts-row" id="opts-6-1"></div>
+      <div class="speak-wrap">
+        <button class="mario-btn hidden" id="spk-6-1" onclick="speakWord(currentLockWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+        <div class="speak-hint" id="sph-6-1">¿Ya lo intentaste? ¡Pulsa a Mario!</div>
+      </div>
+    </div>
+    <div class="feedback" id="fb-6-1"></div>
+  </div>
+</div>
+
+<!-- F6.2 PROFE Y ALUMNO JUNTOS -->
+<div class="screen" id="s-6-2">
+  <div class="teacher-box">
+    <div class="teacher-icon" style="font-size:4rem;">🤝</div>
+    <div class="teacher-ttl" style="color:#ffcb05;font-size:1.6rem;">¡Esta prueba la hacéis juntos!</div>
+    <div class="student-msg">🍄⚡ Mario y Pikachu dicen: <em>"¡Esta es la prueba más importante de todas! Y tu profe la hace contigo. ¡Los dos juntos sois imparables!"</em><br><br>Tu profe va a escribir palabras en un papel. <strong>¡Tú no puedes mirar todavía!</strong> Cuando te diga <strong>"¡ya!"</strong>, las lees en voz alta una por una. Después escribes en tu cuaderno la que más te guste. ¡Solo una!</div>
+    <div class="teacher-inst"><strong>📋 Instrucciones para el docente:</strong>Escribe en un papel cinco palabras SIN QUE EL ALUMNO LAS VEA: una fácil (CASA), una con trabada (BRAZO), una con inversa (ARCA), una con letra parecida (VACA) y una larga (MARIPOSA). Dobla el papel. Cuando estés listo/a, dile "¡ya!" y enséñaselas una por una para que las lea. Después, que elija su favorita y la escriba en el cuaderno.</div>
+    <button class="btn teacher-btn" style="margin-top:14px;" onclick="goScreen('s-6-3')">🤝 ¡Lo hemos conseguido juntos!</button>
+  </div>
+</div>
+
+<!-- F6.3 NOMBRE -->
+<div class="screen" id="s-6-3">
+  <div class="title-main">🚪 Prueba 3 — Abre la puerta</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:520px;">
+    <div class="char-big">🚪</div>
+    <div class="text-story">La puerta está temblando, ¡a punto de abrirse! Solo falta una última cosa. ¡Escribe tu nombre y la puerta se abrirá!</div>
+    <input type="text" id="name-input" placeholder="Tu nombre aquí..." maxlength="20" />
+    <button class="btn btn-yellow" onclick="openDoor()" style="font-size:1.5rem;">🗝️ ¡Abrir la puerta!</button>
+    <div class="feedback" id="fb-6-3"></div>
+  </div>
+</div>
+
+<!-- F6.4 ARCADE -->
+<div class="screen" id="s-6-4">
+  <div class="title-main">🚀 Prueba 4 — La nave de las palabras</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:700px;">
+    <div class="text-inst">¡Cuidado! No todas las palabras están bien escritas. Dispara solo a las CORRECTAS. ¡Mario y Pikachu cuentan contigo! 🎯 Necesitas <span id="score-need" style="color:#ffcb05;">10</span> aciertos.</div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;">
+      <div>✅ Aciertos: <span id="arc-hits" style="color:#4caf50;font-size:1.2rem;">0</span></div>
+      <div>❌ Fallos: <span id="arc-miss" style="color:#e52521;font-size:1.2rem;">0</span></div>
+    </div>
+    <canvas id="arcade-canvas" width="600" height="280" style="border:3px solid #1565c0;border-radius:10px;max-width:100%;"></canvas>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;">
+      <button class="btn btn-blue" style="font-size:1.5rem;padding:14px 28px;" onmousedown="arcLeft=true" onmouseup="arcLeft=false" ontouchstart="arcLeft=true" ontouchend="arcLeft=false">⬅️</button>
+      <button class="btn btn-blue" style="font-size:1.5rem;padding:14px 28px;" onmousedown="arcRight=true" onmouseup="arcRight=false" ontouchstart="arcRight=true" ontouchend="arcRight=false">➡️</button>
+    </div>
+    <div class="speak-wrap">
+      <button class="mario-btn hidden" id="spk-arc" onclick="speakWord(arcHoveredWord)">🍄<br><span style="font-size:.55rem">Escucha</span></button>
+      <div class="speak-hint" id="sph-arc">Pulsa una palabra con el cursor y luego pulsa a Mario para escucharla.</div>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div class="screen" id="s-final">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;width:100%;max-width:680px;">
+    <div class="title-main" style="font-size:clamp(1.5rem,3.5vw,2.8rem);">🌟 ¡REENCUENTRO ÉPICO! 🌟</div>
+    <div class="chars-row" style="gap:8px;">
+      <div class="char-big" style="animation:none;animation:runLeft 1s ease forwards;">🍄</div>
+      <div style="font-size:3rem;animation:heartBeat 1s ease .8s infinite;">💛</div>
+      <div class="char-big" style="animation:none;animation:runRight 1s ease forwards;">⚡</div>
+    </div>
+    <div class="chars-row" style="gap:10px;font-size:2rem;">🦕 👸 🦎 🌿 🐢</div>
+    <div class="text-story" style="color:#ffcb05;font-size:clamp(1rem,2vw,1.35rem);">¡Lo has conseguido! Mario y Pikachu están juntos gracias a ti. Eres un héroe. Hoy has leído, has escrito y has demostrado que puedes con todo. ¡Hasta la próxima aventura!</div>
+    <div id="diploma">
+      <div class="dip-title">🏅 Diploma de Héroe 🏅</div>
+      <div style="font-size:1rem;color:#777;font-family:'Schoolbell',cursive;">Este diploma certifica que</div>
+      <div class="dip-name" id="dip-name">Héroe</div>
+      <div class="dip-text">ha completado La Gran Aventura de Mario y Pikachu</div>
+      <div class="dip-text">¡Leyó, escribió y no se rindió! 🌟</div>
+      <div style="font-size:1.8rem;margin-top:10px;">🍄 ⚡ 🌟</div>
+    </div>
+    <button class="btn btn-start" onclick="restartGame()">🔄 ¡Jugar otra vez!</button>
+  </div>
+</div>
+
+</div><!-- end game-area -->
+<script>
+// ═══ SPEECH ═══
+function speak(text,cb){
+  if(!window.speechSynthesis)return cb&&cb();
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='es-ES'; u.rate=0.88; u.pitch=1.1;
+  u.onend=()=>cb&&cb();
+  window.speechSynthesis.speak(u);
+}
+function speakWord(w){if(w)speak(w);}
+
+// ═══ NAVIGATION ═══
+let currentName='Héroe';
+let phaseProgress=0;
+const PHASES=6;
+
+function goScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s=document.getElementById(id);
+  if(s){s.classList.add('active');s.scrollTop=0;}
+}
+
+function setProgress(p){
+  phaseProgress=p;
+  document.getElementById('progress-fill').style.width=(p/PHASES*100)+'%';
+  document.getElementById('phase-label').textContent='Fase '+Math.ceil(p)||'Inicio';
+}
+
+function showMarioBtn(btnId,hintId,word,delay=5000){
+  setTimeout(()=>{
+    const b=document.getElementById(btnId);
+    const h=document.getElementById(hintId);
+    if(b){b.classList.remove('hidden');b.classList.add('visible');}
+    if(h){h.style.opacity='1';}
+  },delay);
+}
+
+function confetti(){
+  const box=document.getElementById('confetti-box');
+  box.innerHTML='';
+  const colors=['#ffcb05','#e52521','#4caf50','#1976d2','#ff6b35','#fff'];
+  for(let i=0;i<60;i++){
+    const d=document.createElement('div');
+    d.className='cf-piece';
+    d.style.cssText=`left:${Math.random()*100}%;font-size:${14+Math.random()*14}px;animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*.8}s;color:${colors[Math.floor(Math.random()*colors.length)]};`;
+    d.textContent=['⭐','🌟','✨','💫','🎉','🎊'][Math.floor(Math.random()*6)];
+    box.appendChild(d);
+  }
+  setTimeout(()=>{box.innerHTML='';},5000);
+}
+
+function startGame(){
+  speak('¡Bienvenido a la gran aventura de Mario y Pikachu! ¡Vamos a por ello!');
+  goScreen('s-1-0');
+}
+
+// ═══ FASE 1.1 — MATCHING ═══
+const matchData=[
+  {emoji:'☀️',word:'SOL',alt:['MAR','PEZ']},
+  {emoji:'🏠',word:'CASA',alt:['LUNA','GATO']},
+  {emoji:'🐱',word:'GATO',alt:['MESA','SOL']},
+  {emoji:'⚽',word:'BOLA',alt:['CASA','PATO']}
+];
+let selectedImg=null, selectedWord=null, matchedCount=0;
+let currentMatchWord='';
+
+function initF11(){
+  matchedCount=0; selectedImg=null; selectedWord=null;
+  const iCol=document.getElementById('imgs-col');
+  const wCol=document.getElementById('words-col');
+  iCol.innerHTML=''; wCol.innerHTML='';
+  const shuffledW=[...matchData].sort(()=>Math.random()-.5);
+  matchData.forEach((item,i)=>{
+    const d=document.createElement('div');
+    d.className='match-item';
+    d.innerHTML=`<div class="m-emoji">${item.emoji}</div>`;
+    d.dataset.idx=i; d.dataset.type='img';
+    d.onclick=()=>selectMatch(d,'img',item.word);
+    iCol.appendChild(d);
+  });
+  shuffledW.forEach(item=>{
+    const d=document.createElement('div');
+    d.className='match-item';
+    d.innerHTML=`<div class="m-word">${item.word}</div>`;
+    d.dataset.word=item.word; d.dataset.type='word';
+    d.onclick=()=>selectMatch(d,'word',item.word);
+    wCol.appendChild(d);
+  });
+  showMarioBtn('spk-1-1','sph-1-1','',5000);
+  speak('Une cada imagen con su palabra. ¡Tú puedes! Inténtalo solo primero.');
+}
+
+function selectMatch(el,type,word){
+  if(el.classList.contains('matched'))return;
+  if(type==='img'){
+    document.querySelectorAll('#imgs-col .match-item').forEach(e=>e.classList.remove('selected'));
+    el.classList.add('selected'); selectedImg={el,word};
+    currentMatchWord=word;
+  } else {
+    document.querySelectorAll('#words-col .match-item').forEach(e=>e.classList.remove('selected'));
+    el.classList.add('selected'); selectedWord={el,word};
+  }
+  if(selectedImg&&selectedWord){
+    if(selectedImg.word===selectedWord.word){
+      selectedImg.el.classList.add('matched'); selectedImg.el.classList.remove('selected');
+      selectedWord.el.classList.add('matched'); selectedWord.el.classList.remove('selected');
+      speak('¡Muy bien! ¡Correcto!');
+      document.getElementById('fb-1-1').textContent='✅ ¡Correcto!';
+      matchedCount++;
+      selectedImg=null; selectedWord=null;
+      if(matchedCount===matchData.length){
+        setTimeout(()=>{setProgress(0.3);goScreen('s-1-2');initF12();},1000);
+      }
+    } else {
+      selectedImg.el.classList.add('wrong'); selectedWord.el.classList.add('wrong');
+      speak('Casi. Vuelve a intentarlo.');
+      document.getElementById('fb-1-1').textContent='❌ Casi... ¡inténtalo de nuevo!';
+      setTimeout(()=>{
+        selectedImg.el.classList.remove('wrong','selected');
+        selectedWord.el.classList.remove('wrong','selected');
+        document.getElementById('fb-1-1').textContent='';
+        selectedImg=null; selectedWord=null;
+      },900);
+    }
+  }
+}
+
+// ═══ FASE 1.2 — LETRA QUE FALTA ═══
+const letterData=[
+  {emoji:'🌞',word:'SOL',display:'_OL',missing:'S',opts:['S','M','P']},
+  {emoji:'🏠',word:'CASA',display:'CA_A',missing:'S',opts:['S','T','L']},
+  {emoji:'🐱',word:'GATO',display:'GA_O',missing:'T',opts:['T','R','D']},
+  {emoji:'🌙',word:'LUNA',display:'LU_A',missing:'N',opts:['N','M','B']}
+];
+let letterIdx=0;
+let currentLetterWord='';
+
+function initF12(){
+  letterIdx=0; loadLetter();
+  speak('¿Qué letra falta? Mira la imagen y elige. Primero inténtalo tú solo.');
+}
+
+function loadLetter(){
+  if(letterIdx>=letterData.length){
+    setTimeout(()=>{setProgress(0.6);goScreen('s-1-3');initF13();},800);
+    return;
+  }
+  const item=letterData[letterIdx];
+  currentLetterWord=item.word;
+  document.getElementById('em-1-2').textContent=item.emoji;
+  document.getElementById('wc-1-2').textContent=item.display;
+  document.getElementById('prog-1-2').textContent=`Palabra ${letterIdx+1} de ${letterData.length}`;
+  document.getElementById('fb-1-2').textContent='';
+  const opts=document.getElementById('opts-1-2');
+  opts.innerHTML='';
+  [...item.opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt-btn'; b.textContent=o;
+    b.onclick=()=>checkLetter(b,o,item.missing,item.word);
+    opts.appendChild(b);
+  });
+  showMarioBtn('spk-1-2','sph-1-2',item.word,5000);
+}
+
+function checkLetter(btn,chosen,correct,word){
+  if(chosen===correct){
+    btn.classList.add('ok');
+    speak('¡Eso es! ¡Muy bien!');
+    document.getElementById('fb-1-2').textContent='✅ ¡Genial!';
+    document.querySelectorAll('#opts-1-2 .opt-btn').forEach(b=>b.disabled=true);
+    letterIdx++;
+    setTimeout(loadLetter,1200);
+  } else {
+    btn.classList.add('err');
+    speak('Casi. Vuelve a intentarlo.');
+    document.getElementById('fb-1-2').textContent='❌ Casi... ¡prueba otra!';
+    setTimeout(()=>{btn.classList.remove('err');},700);
+  }
+}
+
+// ═══ FASE 1.3 — ESCUCHA Y ELIGE ═══
+const audioData=[
+  {word:'MESA',correct:'🪑',choices:[{e:'🪑',l:'SILLA'},{e:'🪑',l:'MESA'},{e:'🌳',l:'ÁRBOL'}],cIdx:1},
+  {word:'PATO',correct:'🦆',choices:[{e:'🐟',l:'PEZ'},{e:'🦆',l:'PATO'},{e:'🐸',l:'RANA'}],cIdx:1},
+  {word:'PELOTA',correct:'⚽',choices:[{e:'🎀',l:'LAZO'},{e:'⚽',l:'PELOTA'},{e:'🎈',l:'GLOBO'}],cIdx:1}
+];
+let audioIdx=0;
+let currentAudioWord='';
+
+function initF13(){
+  audioIdx=0; loadAudio();
+}
+
+function loadAudio(){
+  if(audioIdx>=audioData.length){
+    setTimeout(()=>{setProgress(1);goScreen('s-rew-1');confetti();speak('¡Lo has conseguido! Mario ya sabe que estás aquí. ¡Eres increíble!');},800);
+    return;
+  }
+  const item=audioData[audioIdx];
+  currentAudioWord=item.word;
+  document.getElementById('fb-1-3').textContent='';
+  document.getElementById('prog-1-3').textContent=`Pregunta ${audioIdx+1} de ${audioData.length}`;
+  const ch=document.getElementById('choices-1-3');
+  ch.innerHTML='';
+  const shuffled=[...item.choices].map((c,i)=>({...c,correct:i===item.cIdx})).sort(()=>Math.random()-.5);
+  shuffled.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='img-choice';
+    d.innerHTML=`<div class="big-em">${c.e}</div><div class="lbl">${c.l}</div>`;
+    d.onclick=()=>checkAudio(d,c.correct,item.word);
+    ch.appendChild(d);
+  });
+  speak('¿Listo? Pulsa el botón rojo para escuchar la palabra de Mario.');
+}
+
+function playAudioQ(){
+  speak(currentAudioWord);
+}
+
+function checkAudio(el,correct,word){
+  if(correct){
+    el.classList.add('ok');
+    speak('¡Perfecto! ¡Eso es!');
+    document.getElementById('fb-1-3').textContent='✅ ¡Correcto!';
+    document.querySelectorAll('#choices-1-3 .img-choice').forEach(e=>{e.onclick=null;e.style.cursor='default';});
+    audioIdx++;
+    setTimeout(loadAudio,1200);
+  } else {
+    el.classList.add('err');
+    speak('Casi. Escucha otra vez y prueba de nuevo.');
+    document.getElementById('fb-1-3').textContent='❌ Casi... ¡escucha otra vez!';
+    setTimeout(()=>{el.classList.remove('err');},700);
+  }
+}
+
+// ═══ FASE 2.1 — HUELLAS ═══
+const feetWords=[
+  {word:'CASA',emoji:'🏠',syls:['CA','SA']},
+  {word:'LUNA',emoji:'🌙',syls:['LU','NA']},
+  {word:'PINO',emoji:'🌲',syls:['PI','NO']}
+];
+let feetIdx=0, feetBuilt=[], currentFeetTarget='';
+
+function initF21(){
+  feetIdx=0; loadFeet();
+  speak('Pikachu ha dejado huellas con sílabas. ¡Pulsa las sílabas en orden para formar la palabra!');
+}
+
+function loadFeet(){
+  if(feetIdx>=feetWords.length){
+    setTimeout(()=>{setProgress(1.4);goScreen('s-2-2');speak('¡Para! Ahora atiende a tu profe. Te va a enseñar algo especial.');},800);
+    return;
+  }
+  feetBuilt=[];
+  const item=feetWords[feetIdx];
+  currentFeetTarget=item.word;
+  document.getElementById('em-2-1').textContent=item.emoji;
+  document.getElementById('wb-2-1').innerHTML='';
+  document.getElementById('fb-2-1').textContent='';
+  document.getElementById('prog-2-1').textContent=`Palabra ${feetIdx+1} de ${feetWords.length}`;
+  const feet=document.getElementById('feet-2-1');
+  feet.innerHTML='';
+  const shuffled=[...item.syls].sort(()=>Math.random()-.5);
+  shuffled.forEach(syl=>{
+    const d=document.createElement('div');
+    d.className='footprint'; d.textContent=syl;
+    d.onclick=()=>pressFoot(d,syl,item.syls,item.word);
+    feet.appendChild(d);
+  });
+  showMarioBtn('spk-2-1','sph-2-1',item.word,6000);
+}
+
+function pressFoot(el,syl,correctOrder,word){
+  if(el.classList.contains('ok'))return;
+  feetBuilt.push(syl);
+  el.classList.add('ok');
+  const wb=document.getElementById('wb-2-1');
+  const span=document.createElement('span');
+  span.className='built-syl'; span.textContent=syl;
+  wb.appendChild(span);
+  speak(syl);
+  if(feetBuilt.length===correctOrder.length){
+    const formed=feetBuilt.join('');
+    if(formed===word){
+      speak('¡Muy bien! '+word);
+      document.getElementById('fb-2-1').textContent='✅ ¡'+word+'! ¡Genial!';
+      feetIdx++;
+      setTimeout(loadFeet,1400);
+    } else {
+      speak('Casi. Vuelve a intentarlo.');
+      document.getElementById('fb-2-1').textContent='❌ Casi... ¡inténtalo de nuevo!';
+      setTimeout(()=>{
+        feetBuilt=[];
+        document.getElementById('wb-2-1').innerHTML='';
+        document.getElementById('fb-2-1').textContent='';
+        document.querySelectorAll('#feet-2-1 .footprint').forEach(f=>f.classList.remove('ok'));
+      },1000);
+    }
+  }
+}
+
+// ═══ FASE 2.3 — PUERTA SECRETA ═══
+const doorData=[
+  {word:'SOL',emoji:'☀️',choices:[{e:'☀️',correct:true},{e:'🌙',correct:false},{e:'⭐',correct:false}]},
+  {word:'CASA',emoji:'🏠',choices:[{e:'🌳',correct:false},{e:'🏠',correct:true},{e:'⚽',correct:false}]},
+  {word:'PATO',emoji:'🦆',choices:[{e:'🐸',correct:false},{e:'🐟',correct:false},{e:'🦆',correct:true}]}
+];
+let doorIdx=0, locksOpen=0;
+let currentDoorWord='';
+
+function initDoor(){
+  doorIdx=0; locksOpen=0; loadDoor();
+  speak('Pikachu ha encontrado una puerta con cerrojos. Lee cada palabra. ¡Pulsa a Mario para escuchar!');
+}
+
+function loadDoor(){
+  if(doorIdx>=doorData.length){
+    setTimeout(()=>{setProgress(2);goScreen('s-rew-2');confetti();speak('¡Increíble! Pikachu ya conoce el camino. ¡Mario y Pikachu están cada vez más cerca!');},800);
+    return;
+  }
+  const item=doorData[doorIdx];
+  currentDoorWord=item.word;
+  document.getElementById('door-word').textContent=item.word;
+  document.getElementById('fb-2-3').textContent='';
+  const locks=document.getElementById('locks-disp');
+  locks.innerHTML='';
+  for(let i=0;i<doorData.length;i++){
+    locks.innerHTML+='<span>'+(i<locksOpen?'🔓':'🔒')+'</span>';
+  }
+  const ch=document.getElementById('door-choices');
+  ch.innerHTML='';
+  [...item.choices].sort(()=>Math.random()-.5).forEach(c=>{
+    const d=document.createElement('div');
+    d.className='img-choice';
+    d.innerHTML=`<div class="big-em">${c.e}</div>`;
+    d.onclick=()=>checkDoor(d,c.correct,item.word);
+    ch.appendChild(d);
+  });
+  showMarioBtn('spk-2-3','sph-2-3',item.word,5000);
+}
+
+function checkDoor(el,correct,word){
+  if(correct){
+    el.classList.add('ok');
+    speak('¡Eso es! Un cerrojo abierto.');
+    document.getElementById('fb-2-3').textContent='✅ ¡Cerrojo abierto!';
+    document.querySelectorAll('#door-choices .img-choice').forEach(e=>{e.onclick=null;e.style.cursor='default';});
+    locksOpen++; doorIdx++;
+    const locks=document.getElementById('locks-disp');
+    locks.innerHTML='';
+    for(let i=0;i<doorData.length;i++){locks.innerHTML+='<span>'+(i<locksOpen?'🔓':'🔒')+'</span>';}
+    setTimeout(loadDoor,1300);
+  } else {
+    el.classList.add('err');
+    speak('Casi. Vuelve a intentarlo.');
+    document.getElementById('fb-2-3').textContent='❌ Casi... ¡prueba otra!';
+    setTimeout(()=>{el.classList.remove('err');},700);
+  }
+}
+
+// ═══ FASE 3.1 — PEDAZOS MAPA ═══
+const mapData=[
+  {emoji:'🚂',word:'TREN',display:'__EN',missing:'TR',opts:['TR','BL','GL']},
+  {emoji:'🍽️',word:'PLATO',display:'__ATO',missing:'PL',opts:['PL','FR','GR']},
+  {emoji:'💪',word:'BRAZO',display:'__AZO',missing:'BR',opts:['BR','CL','DR']},
+  {emoji:'🌍',word:'GLOBO',display:'__OBO',missing:'GL',opts:['GL','TR','PR']}
+];
+let mapIdx=0;
+let currentMapWord='';
+
+function initF31(){
+  mapIdx=0; loadMap();
+  speak('Una parte de la palabra está borrada. ¡Elige la sílaba correcta para completarla!');
+}
+
+function loadMap(){
+  if(mapIdx>=mapData.length){
+    setTimeout(()=>{setProgress(2.4);goScreen('s-3-2');speak('Tu profe tiene algo para ti. Sigue sus instrucciones.');},800);
+    return;
+  }
+  const item=mapData[mapIdx];
+  currentMapWord=item.word;
+  document.getElementById('em-3-1').textContent=item.emoji;
+  document.getElementById('wc-3-1').textContent=item.display;
+  document.getElementById('fb-3-1').textContent='';
+  document.getElementById('prog-3-1').textContent=`Palabra ${mapIdx+1} de ${mapData.length}`;
+  const opts=document.getElementById('opts-3-1');
+  opts.innerHTML='';
+  [...item.opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt-btn'; b.textContent=o;
+    b.onclick=()=>checkMap(b,o,item.missing,item.word);
+    opts.appendChild(b);
+  });
+  showMarioBtn('spk-3-1','sph-3-1',item.word,5000);
+}
+
+function checkMap(btn,chosen,correct,word){
+  if(chosen===correct){
+    btn.classList.add('ok');
+    speak('¡Muy bien! '+word);
+    document.getElementById('fb-3-1').textContent='✅ ¡Correcto!';
+    document.querySelectorAll('#opts-3-1 .opt-btn').forEach(b=>b.disabled=true);
+    mapIdx++;
+    setTimeout(loadMap,1200);
+  } else {
+    btn.classList.add('err');
+    speak('Casi. Vuelve a intentarlo.');
+    document.getElementById('fb-3-1').textContent='❌ Casi... ¡prueba otra!';
+    setTimeout(()=>{btn.classList.remove('err');},700);
+  }
+}
+
+// ═══ FASE 3.3 — CAMINO DEL MAPA ═══
+const roadData=[
+  {emoji:'🚂',word:'TREN',display:'__EN',missing:'TR',opts:['TR','BL','PR']},
+  {emoji:'🌸',word:'FLOR',display:'__OR',missing:'FL',opts:['FL','BR','GR']},
+  {emoji:'🥛',word:'LECHE',display:'LE__E',missing:'CH',opts:['CH','TR','BL']},
+  {emoji:'🍓',word:'FRESA',display:'__ESA',missing:'FR',opts:['FR','GL','CL']},
+  {emoji:'🥁',word:'TAMBOR',display:'TAM__R',missing:'BO',opts:['BO','LA','PE']}
+];
+let roadIdx=0;
+let currentMapRoadWord='';
+
+function initF33(){
+  roadIdx=0;
+  const track=document.getElementById('maptrack');
+  track.innerHTML='';
+  for(let i=0;i<roadData.length;i++){
+    const d=document.createElement('div');
+    d.style.cssText='width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:.75rem;transition:all .5s;';
+    d.id='mp'+i;
+    track.appendChild(d);
+  }
+  loadRoad();
+  speak('Mario necesita tu ayuda para seguir el camino. Mira bien cada palabra e intenta leerla tú solo primero.');
+}
+
+function loadRoad(){
+  if(roadIdx>=roadData.length){
+    setTimeout(()=>{setProgress(3);goScreen('s-rew-3');confetti();speak('¡El mapa está completo! La Princesa Peach aplaude. ¡Eres increíble!');},800);
+    return;
+  }
+  const item=roadData[roadIdx];
+  currentMapRoadWord=item.word;
+  document.getElementById('em-3-3').textContent=item.emoji;
+  document.getElementById('wc-3-3').textContent=item.display;
+  document.getElementById('fb-3-3').textContent='';
+  const opts=document.getElementById('opts-3-3');
+  opts.innerHTML='';
+  [...item.opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt-btn'; b.textContent=o;
+    b.onclick=()=>checkRoad(b,o,item.missing,item.word);
+    opts.appendChild(b);
+  });
+  const spk=document.getElementById('spk-3-3');
+  const sph=document.getElementById('sph-3-3');
+  if(spk){spk.classList.add('hidden');spk.classList.remove('visible');}
+  if(sph){sph.style.opacity='0';}
+  showMarioBtn('spk-3-3','sph-3-3',item.word,5000);
+}
+
+function checkRoad(btn,chosen,correct,word){
+  if(chosen===correct){
+    btn.classList.add('ok');
+    speak('¡Eso es! Mario ya puede avanzar. '+word);
+    document.getElementById('fb-3-3').textContent='✅ ¡Mario avanza!';
+    document.querySelectorAll('#opts-3-3 .opt-btn').forEach(b=>b.disabled=true);
+    const mp=document.getElementById('mp'+roadIdx);
+    if(mp){mp.style.background='rgba(76,175,80,.5)';mp.style.borderColor='#4caf50';mp.textContent='✅';}
+    roadIdx++;
+    setTimeout(loadRoad,1300);
+  } else {
+    btn.classList.add('err');
+    speak('Casi. Vuelve a intentarlo, tú puedes.');
+    document.getElementById('fb-3-3').textContent='❌ Casi... ¡tú puedes!';
+    setTimeout(()=>{btn.classList.remove('err');},700);
+  }
+}
+
+// ═══ FASE 4.1 — PIEDRAS ═══
+const stoneWords=[
+  {word:'ARCA',emoji:'📦',syls:['AR','CA']},
+  {word:'ISLA',emoji:'🏝️',syls:['IS','LA']},
+  {word:'ALTO',emoji:'⬆️',syls:['AL','TO']},
+  {word:'ENTRE',emoji:'🚪',syls:['EN','TRE']}
+];
+let stoneIdx=0, stoneBuilt=[];
+let currentStoneTarget='';
+
+function initF41(){
+  stoneIdx=0; loadStone();
+  speak('Cada piedra tiene una sílaba. ¡Pulsa las piedras en el orden correcto para cruzar el río!');
+}
+
+function loadStone(){
+  if(stoneIdx>=stoneWords.length){
+    setTimeout(()=>{setProgress(3.4);goScreen('s-4-2');speak('¡Ahora voy a ponerle una prueba a tu profe!');},800);
+    return;
+  }
+  stoneBuilt=[];
+  const item=stoneWords[stoneIdx];
+  currentStoneTarget=item.word;
+  document.getElementById('em-4-1').textContent=item.emoji;
+  document.getElementById('wb-4-1').innerHTML='';
+  document.getElementById('fb-4-1').textContent='';
+  document.getElementById('prog-4-1').textContent=`Palabra ${stoneIdx+1} de ${stoneWords.length}`;
+  const sc=document.getElementById('stones-4-1');
+  sc.innerHTML='';
+  [...item.syls].sort(()=>Math.random()-.5).forEach(syl=>{
+    const d=document.createElement('div');
+    d.className='stone'; d.textContent=syl;
+    d.onclick=()=>pressStone(d,syl,item.syls,item.word);
+    sc.appendChild(d);
+  });
+  showMarioBtn('spk-4-1','sph-4-1',item.word,6000);
+}
+
+function pressStone(el,syl,order,word){
+  if(el.classList.contains('placed'))return;
+  stoneBuilt.push(syl);
+  el.classList.add('placed');
+  const wb=document.getElementById('wb-4-1');
+  const span=document.createElement('span');
+  span.className='built-syl'; span.textContent=syl;
+  wb.appendChild(span);
+  speak(syl);
+  if(stoneBuilt.length===order.length){
+    const formed=stoneBuilt.join('');
+    if(formed===word){
+      speak('¡Genial! '+word+'. ¡Sigues cruzando el río!');
+      document.getElementById('fb-4-1').textContent='✅ ¡'+word+'!';
+      stoneIdx++;
+      setTimeout(loadStone,1400);
+    } else {
+      speak('Casi. Vuelve a intentarlo.');
+      document.getElementById('fb-4-1').textContent='❌ Casi... ¡inténtalo de nuevo!';
+      setTimeout(()=>{
+        stoneBuilt=[];
+        document.getElementById('wb-4-1').innerHTML='';
+        document.getElementById('fb-4-1').textContent='';
+        document.querySelectorAll('#stones-4-1 .stone').forEach(s=>s.classList.remove('placed'));
+      },1000);
+    }
+  }
+}
+
+// ═══ FASE 4.3 — TABLONES ═══
+const plankData=[
+  {emoji:'⬆️',word:'ALTO',display:'AL__',missing:'TO',opts:['TO','MA','SA']},
+  {emoji:'🌊',word:'ENTRE',display:'EN__E',missing:'TR',opts:['TR','BL','GL']},
+  {emoji:'🏝️',word:'ISLA',display:'IS__',missing:'LA',opts:['LA','NA','RA']},
+  {emoji:'📦',word:'ARCA',display:'AR__',missing:'CA',opts:['CA','TA','PA']},
+  {emoji:'🚂',word:'TREN',display:'__EN',missing:'TR',opts:['TR','FL','BR']},
+  {emoji:'💪',word:'BRAZO',display:'__AZO',missing:'BR',opts:['BR','GL','PL']}
+];
+let plankIdx=0;
+let currentPlankWord='';
+
+function initF43(){
+  plankIdx=0;
+  const row=document.getElementById('planks-row');
+  row.innerHTML='';
+  plankData.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='plank'; d.id='plank'+i;
+    d.innerHTML='<div style="font-size:1.4rem;">🟫</div><div style="font-size:.75rem;">Tablón '+(i+1)+'</div>';
+    row.appendChild(d);
+  });
+  loadPlank();
+  speak('Hay seis tablones rotos. Lee cada palabra y elige la sílaba que falta.');
+}
+
+function loadPlank(){
+  if(plankIdx>=plankData.length){
+    setTimeout(()=>{setProgress(4);goScreen('s-rew-4');confetti();speak('¡El puente está listo! ¡Bulbasaur está muy contento!');},800);
+    return;
+  }
+  const item=plankData[plankIdx];
+  currentPlankWord=item.word;
+  document.querySelectorAll('.plank').forEach((p,i)=>{if(i===plankIdx)p.classList.add('active');else p.classList.remove('active');});
+  document.getElementById('em-4-3').textContent=item.emoji;
+  document.getElementById('wc-4-3').textContent=item.display;
+  document.getElementById('fb-4-3').textContent='';
+  const opts=document.getElementById('opts-4-3');
+  opts.innerHTML='';
+  [...item.opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt-btn'; b.textContent=o;
+    b.onclick=()=>checkPlank(b,o,item.missing,item.word);
+    opts.appendChild(b);
+  });
+  const spk=document.getElementById('spk-4-3');
+  const sph=document.getElementById('sph-4-3');
+  if(spk){spk.classList.add('hidden');spk.classList.remove('visible');}
+  if(sph){sph.style.opacity='0';}
+  showMarioBtn('spk-4-3','sph-4-3',item.word,5000);
+}
+
+function checkPlank(btn,chosen,correct,word){
+  if(chosen===correct){
+    btn.classList.add('ok');
+    speak('¡Eso es! '+word+'. ¡Un tablón colocado!');
+    document.getElementById('fb-4-3').textContent='✅ ¡Tablón colocado!';
+    document.querySelectorAll('#opts-4-3 .opt-btn').forEach(b=>b.disabled=true);
+    const p=document.getElementById('plank'+plankIdx);
+    if(p){p.classList.remove('active');p.classList.add('placed');p.innerHTML='<div style="font-size:1.4rem;">✅</div>';}
+    plankIdx++;
+    setTimeout(loadPlank,1200);
+  } else {
+    btn.classList.add('err');
+    speak('Casi. Vuelve a intentarlo.');
+    document.getElementById('fb-4-3').textContent='❌ Casi... ¡prueba otra!';
+    setTimeout(()=>{btn.classList.remove('err');},700);
+  }
+}
+
+// ═══ FASE 5.1 — LLUVIA ═══
+const rainData=[
+  {emoji:'🐄',word:'VACA',display:'_ACA',missing:'V',opts:['V','B','D']},
+  {emoji:'🦓',word:'CEBRA',display:'_EBRA',missing:'C',opts:['C','Z','S']},
+  {emoji:'🦒',word:'JIRAFA',display:'_IRAFA',missing:'J',opts:['J','G','Y']},
+  {emoji:'👢',word:'BOTA',display:'_OTA',missing:'B',opts:['B','V','D']},
+  {emoji:'👟',word:'ZAPATO',display:'_APATO',missing:'Z',opts:['Z','C','S']}
+];
+let rainIdx=0;
+let currentRainWord='';
+
+function initF51(){
+  rainIdx=0; loadRain();
+  speak('¡Cuidado con las letras que se parecen! Mira bien la imagen y elige la letra correcta.');
+}
+
+function loadRain(){
+  if(rainIdx>=rainData.length){
+    setTimeout(()=>{setProgress(4.4);goScreen('s-5-2');speak('La tormenta tiene un secreto. Solo tu profe lo conoce.');},800);
+    return;
+  }
+  const item=rainData[rainIdx];
+  currentRainWord=item.word;
+  document.getElementById('em-5-1').textContent=item.emoji;
+  document.getElementById('wc-5-1').textContent=item.display;
+  document.getElementById('fb-5-1').textContent='';
+  document.getElementById('prog-5-1').textContent=`Palabra ${rainIdx+1} de ${rainData.length}`;
+  const opts=document.getElementById('opts-5-1');
+  opts.innerHTML='';
+  [...item.opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt-btn'; b.textContent=o;
+    b.onclick=()=>checkRain(b,o,item.missing,item.word);
+    opts.appendChild(b);
+  });
+  const spk=document.getElementById('spk-5-1');
+  const sph=document.getElementById('sph-5-1');
+  if(spk){spk.classList.add('hidden');spk.classList.remove('visible');}
+  if(sph){sph.style.opacity='0';}
+  showMarioBtn('spk-5-1','sph-5-1',item.word,5000);
+}
+
+function checkRain(btn,chosen,correct,word){
+  if(chosen===correct){
+    btn.classList.add('ok');
+    speak('¡Eso es! '+word);
+    document.getElementById('fb-5-1').textContent='✅ ¡Correcto!';
+    document.querySelectorAll('#opts-5-1 .opt-btn').forEach(b=>b.disabled=true);
+    rainIdx++;
+    setTimeout(loadRain,1200);
+  } else {
+    btn.classList.add('err');
+    speak('Casi. ¡Fíjate bien en la imagen!');
+    document.getElementById('fb-5-1').textContent='❌ Casi... ¡fíjate bien!';
+    setTimeout(()=>{btn.classList.remove('err');},700);
+  }
+}
+
+// ═══ FASE 5.3 — CAOS SÍLABAS ═══
+const chaosWords=[
+  {emoji:'🦋',word:'MARIPOSA',syls:['MA','RI','PO','SA']},
+  {emoji:'🐘',word:'ELEFANTE',syls:['E','LE','FAN','TE']},
+  {emoji:'🌺',word:'GIRASOL',syls:['GI','RA','SOL']},
+  {emoji:'🍓',word:'FRESÓN',syls:['FRE','SÓN']},
+  {emoji:'🚜',word:'TRACTOR',syls:['TRAC','TOR']}
+];
+let chaosIdx=0, chaosBuilt=[];
+let currentChaosWord='';
+
+function initF53(){
+  chaosIdx=0; loadChaos();
+  speak('Las sílabas están revueltas. ¡Pulsa las sílabas en el orden correcto para formar la palabra!');
+}
+
+function loadChaos(){
+  if(chaosIdx>=chaosWords.length){
+    setTimeout(()=>{setProgress(5);goScreen('s-rew-5');confetti();speak('¡La tormenta ha pasado! ¡Yoshi y Squirtle celebran! Solo queda una última prueba.');},800);
+    return;
+  }
+  chaosBuilt=[];
+  const item=chaosWords[chaosIdx];
+  currentChaosWord=item.word;
+  document.getElementById('em-5-3').textContent=item.emoji;
+  document.getElementById('chaos-result').innerHTML='';
+  document.getElementById('fb-5-3').textContent='';
+  document.getElementById('prog-5-3').textContent=`Palabra ${chaosIdx+1} de ${chaosWords.length}`;
+  const sc=document.getElementById('chaos-syls');
+  sc.innerHTML='';
+  [...item.syls].sort(()=>Math.random()-.5).forEach(syl=>{
+    const d=document.createElement('div');
+    d.className='syl-piece'; d.textContent=syl;
+    d.onclick=()=>pressChaos(d,syl,item.syls,item.word);
+    sc.appendChild(d);
+  });
+  const spk=document.getElementById('spk-5-3');
+  const sph=document.getElementById('sph-5-3');
+  if(spk){spk.classList.add('hidden');spk.classList.remove('visible');}
+  if(sph){sph.style.opacity='0';}
+  showMarioBtn('spk-5-3','sph-5-3',item.word,6000);
+}
+
+function pressChaos(el,syl,order,word){
+  if(el.classList.contains('used'))return;
+  chaosBuilt.push(syl);
+  el.classList.add('used');
+  speak(syl);
+  const res=document.getElementById('chaos-result');
+  const span=document.createElement('span');
+  span.className='syl-placed'; span.textContent=syl;
+  res.appendChild(span);
+  if(chaosBuilt.length===order.length){
+    const formed=chaosBuilt.join('');
+    if(formed===word){
+      speak('¡Increíble! '+word+'. ¡Una parte de la tormenta se calma!');
+      document.getElementById('fb-5-3').textContent='✅ ¡'+word+'! ¡Genial!';
+      chaosIdx++;
+      setTimeout(loadChaos,1400);
+    } else {
+      speak('Casi. Vuelve a intentarlo.');
+      document.getElementById('fb-5-3').textContent='❌ Casi... ¡inténtalo de nuevo!';
+      setTimeout(()=>{
+        chaosBuilt=[];
+        document.getElementById('chaos-result').innerHTML='';
+        document.getElementById('fb-5-3').textContent='';
+        document.querySelectorAll('#chaos-syls .syl-piece').forEach(s=>s.classList.remove('used'));
+      },1000);
+    }
+  }
+}
+
+// ═══ FASE 6.1 — CERRADURAS ═══
+const lockData=[
+  {emoji:'☀️',word:'SOL',display:'__L',missing:'SO',opts:['SO','MA','BI'],type:'directa'},
+  {emoji:'🚂',word:'TREN',display:'__EN',missing:'TR',opts:['TR','BL','GL'],type:'trabada'},
+  {emoji:'🏝️',word:'ISLA',display:'IS__',missing:'LA',opts:['LA','NA','RA'],type:'inversa'}
+];
+let lockIdx=0,locksOpened6=0;
+let currentLockWord='';
+
+function initF61(){
+  lockIdx=0; locksOpened6=0; loadLock();
+  speak('¡La última puerta tiene tres cerraduras! Supéralas todas para reunir a Mario y Pikachu.');
+}
+
+function updateLocks6(){
+  const lk=document.getElementById('locks-6-1');
+  let html='';
+  for(let i=0;i<lockData.length;i++){html+='<span style="transition:all .5s">'+(i<locksOpened6?'🔓':'🔒')+'</span>';}
+  lk.innerHTML=html;
+}
+
+function loadLock(){
+  updateLocks6();
+  if(lockIdx>=lockData.length){
+    setTimeout(()=>{setProgress(5.4);goScreen('s-6-2');speak('¡Tres cerraduras abiertas! Ahora la prueba más especial de todas. ¡La hacéis juntos!');},800);
+    return;
+  }
+  const item=lockData[lockIdx];
+  currentLockWord=item.word;
+  document.getElementById('em-6-1').textContent=item.emoji;
+  document.getElementById('wc-6-1').textContent=item.display;
+  document.getElementById('fb-6-1').textContent='';
+  const opts=document.getElementById('opts-6-1');
+  opts.innerHTML='';
+  [...item.opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt-btn'; b.textContent=o;
+    b.onclick=()=>checkLock(b,o,item.missing,item.word);
+    opts.appendChild(b);
+  });
+  const spk=document.getElementById('spk-6-1');
+  const sph=document.getElementById('sph-6-1');
+  if(spk){spk.classList.add('hidden');spk.classList.remove('visible');}
+  if(sph){sph.style.opacity='0';}
+  showMarioBtn('spk-6-1','sph-6-1',item.word,5000);
+}
+
+function checkLock(btn,chosen,correct,word){
+  if(chosen===correct){
+    btn.classList.add('ok');
+    speak('¡Cerrojo abierto! '+word+'. ¡Sigue así!');
+    document.getElementById('fb-6-1').textContent='🔓 ¡Cerrojo abierto!';
+    document.querySelectorAll('#opts-6-1 .opt-btn').forEach(b=>b.disabled=true);
+    locksOpened6++; lockIdx++;
+    setTimeout(()=>{updateLocks6();loadLock();},1200);
+  } else {
+    btn.classList.add('err');
+    speak('Casi. Vuelve a intentarlo.');
+    document.getElementById('fb-6-1').textContent='❌ Casi... ¡puedes!';
+    setTimeout(()=>{btn.classList.remove('err');},700);
+  }
+}
+
+// ═══ NOMBRE Y PUERTA ═══
+function openDoor(){
+  const n=document.getElementById('name-input').value.trim();
+  if(!n){
+    speak('Escribe tu nombre primero.');
+    document.getElementById('fb-6-3').textContent='✏️ ¡Escribe tu nombre!';
+    return;
+  }
+  currentName=n;
+  speak('¡'+n+'! ¡La puerta se abre!');
+  document.getElementById('fb-6-3').textContent='🚪 ¡La puerta se abre!';
+  setTimeout(()=>{initArcade();goScreen('s-6-4');},1200);
+}
+
+// ═══ ARCADE ═══
+const arcadeWords=[
+  {w:'CASA',ok:true},{w:'KASA',ok:false},{w:'SOL',ok:true},{w:'ARCA',ok:true},
+  {w:'VAKA',ok:false},{w:'TREN',ok:true},{w:'BRAZO',ok:true},{w:'VRASO',ok:false},
+  {w:'ISLA',ok:true},{w:'ISLLA',ok:false},{w:'LUNA',ok:true},{w:'JIRAFA',ok:true},
+  {w:'GIRAFA',ok:false},{w:'MARIPOSA',ok:true},{w:'BOTA',ok:true},{w:'VOTA',ok:false},
+  {w:'ZAPATO',ok:true},{w:'SAPATO',ok:false},{w:'GLOBO',ok:true},{w:'PLATO',ok:true}
+];
+let arcHits=0,arcMiss=0,arcLeft=false,arcRight=false;
+let arcObjects=[],arcShipX=300,arcRunning=false,arcInterval=null,arcSpawnInt=null;
+let arcHoveredWord='',arcCanvas,arcCtx;
+
+function initArcade(){
+  arcHits=0; arcMiss=0; arcObjects=[]; arcLeft=false; arcRight=false;
+  arcShipX=300; arcRunning=true;
+  document.getElementById('arc-hits').textContent='0';
+  document.getElementById('arc-miss').textContent='0';
+  arcCanvas=document.getElementById('arcade-canvas');
+  arcCtx=arcCanvas.getContext('2d');
+  arcCanvas.onclick=(e)=>{
+    const rect=arcCanvas.getBoundingClientRect();
+    const mx=(e.clientX-rect.left)*(arcCanvas.width/rect.width);
+    const my=(e.clientY-rect.top)*(arcCanvas.height/rect.height);
+    arcObjects.forEach(o=>{
+      if(mx>o.x-40&&mx<o.x+40&&my>o.y-14&&my<o.y+14){
+        arcHoveredWord=o.word;
+        const spk=document.getElementById('spk-arc');
+        const sph=document.getElementById('sph-arc');
+        if(spk){spk.classList.remove('hidden');spk.classList.add('visible');}
+        if(sph){sph.style.opacity='1';}
+      }
+    });
+  };
+  spawnArcWord();
+  arcInterval=setInterval(arcLoop,50);
+  arcSpawnInt=setInterval(spawnArcWord,2200);
+  speak('¡Cuidado! No todas las palabras están bien escritas. Dispara solo a las correctas. ¡Mario y Pikachu cuentan contigo!');
+}
+
+function spawnArcWord(){
+  if(!arcRunning)return;
+  const pool=[...arcadeWords].sort(()=>Math.random()-.5);
+  const item=pool[Math.floor(Math.random()*pool.length)];
+  arcObjects.push({x:80+Math.random()*(arcCanvas.width-160),y:0,word:item.w,ok:item.ok,speed:1.2+arcHits*.05});
+}
+
+function arcLoop(){
+  if(!arcRunning)return;
+  const ctx=arcCtx;
+  ctx.clearRect(0,0,arcCanvas.width,arcCanvas.height);
+  ctx.fillStyle='#0a0a2a';
+  ctx.fillRect(0,0,arcCanvas.width,arcCanvas.height);
+  ctx.fillStyle='rgba(255,255,255,.5)';
+  for(let i=0;i<20;i++){ctx.fillRect(((i*73+arcHits*3)%arcCanvas.width),(i*41+arcHits)%arcCanvas.height,1,1);}
+  if(arcLeft)arcShipX=Math.max(40,arcShipX-6);
+  if(arcRight)arcShipX=Math.min(arcCanvas.width-40,arcShipX+6);
+  ctx.font='32px serif'; ctx.textAlign='center';
+  ctx.fillText('🚀',arcShipX,arcCanvas.height-25);
+  // auto-collect: if ship is under a word within 36px horizontally
+  let toRemove=[];
+  arcObjects.forEach((o,i)=>{
+    o.y+=o.speed;
+    const dist=Math.abs(o.x-arcShipX);
+    if(dist<40 && o.y>arcCanvas.height-80){
+      // ship reached the word
+      if(o.ok){
+        arcHits++;
+        document.getElementById('arc-hits').textContent=arcHits;
+        speak('¡Bien! '+o.word);
+        toRemove.push(i);
+        if(arcHits>=10){
+          arcRunning=false;
+          clearInterval(arcInterval);
+          clearInterval(arcSpawnInt);
+          setTimeout(()=>{setProgress(6);showFinal();},800);
+        }
+      } else {
+        arcMiss++;
+        document.getElementById('arc-miss').textContent=arcMiss;
+        speak('¡Ojo! Esa estaba mal escrita. Muévete a las palabras correctas.');
+        toRemove.push(i);
+      }
+    }
+    ctx.fillStyle=o.ok?'#81d4fa':'#ef9a9a';
+    ctx.font='bold 18px Schoolbell,cursive';
+    ctx.textAlign='center';
+    ctx.fillText(o.word,o.x,o.y);
+    const tw=ctx.measureText(o.word).width;
+    ctx.strokeStyle=o.ok?'#4fc3f7':'#e57373';
+    ctx.lineWidth=1.5;
+    ctx.strokeRect(o.x-tw/2-5,o.y-16,tw+10,22);
+  });
+  toRemove.reverse().forEach(i=>arcObjects.splice(i,1));
+  arcObjects=arcObjects.filter(o=>o.y<arcCanvas.height+20);
+}
+
+function arcFire(){
+  if(!arcRunning)return;
+  let hit=false;
+  let closestDist=80;
+  let closestIdx=-1;
+  arcObjects.forEach((o,i)=>{
+    const dist=Math.abs(o.x-arcShipX);
+    if(dist<closestDist){closestDist=dist;closestIdx=i;}
+  });
+  if(closestIdx>=0){
+    const o=arcObjects[closestIdx];
+    if(o.ok){
+      arcHits++;
+      document.getElementById('arc-hits').textContent=arcHits;
+      speak('¡Bien! '+o.word);
+      arcObjects.splice(closestIdx,1);
+      if(arcHits>=10){
+        arcRunning=false;
+        clearInterval(arcInterval);
+        clearInterval(arcSpawnInt);
+        setTimeout(()=>{setProgress(6);showFinal();},800);
+      }
+    } else {
+      arcMiss++;
+      document.getElementById('arc-miss').textContent=arcMiss;
+      speak('¡Ojo! Esa estaba mal escrita.');
+      arcObjects.splice(closestIdx,1);
+    }
+    hit=true;
+  }
+  if(!hit)speak('Mueve la nave más cerca de una palabra.');
+}
+
+function showFinal(){
+  confetti();
+  document.getElementById('dip-name').textContent=currentName;
+  goScreen('s-final');
+  speak('¡Lo has conseguido! Mario y Pikachu están juntos gracias a ti. Eres un héroe. Hoy has leído, has escrito y has demostrado que puedes con todo. ¡Hasta la próxima aventura!');
+}
+
+function restartGame(){
+  setProgress(0);
+  document.getElementById('progress-label');
+  arcRunning=false;
+  clearInterval(arcInterval);
+  clearInterval(arcSpawnInt);
+  goScreen('s-intro');
+  speak('¡Bienvenido de nuevo a la gran aventura!');
+}
+
+// ═══ INIT ═══
+window.addEventListener('load',()=>{
+  speak('¡Bienvenido a la gran aventura de Mario y Pikachu! Pulsa el botón para empezar.');
+  // Pre-wire phase transitions
+  document.getElementById('s-3-2').querySelector('button').onclick=()=>{initF33();goScreen('s-3-3');};
+  document.getElementById('s-4-0').querySelector('button').onclick=()=>{initF41();goScreen('s-4-1');};
+  document.getElementById('s-4-2').querySelector('button').onclick=()=>{goScreen('s-4-3');initF43();};
+  document.getElementById('s-5-0').querySelector('button').onclick=()=>{initF51();goScreen('s-5-1');};
+  document.getElementById('s-5-2').querySelector('button').onclick=()=>{initF53();goScreen('s-5-3');};
+  document.getElementById('s-6-0').querySelector('button').onclick=()=>{initF61();goScreen('s-6-1');};
+});
+
+// keyboard support for arcade
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='ArrowLeft')arcLeft=true;
+  if(e.key==='ArrowRight')arcRight=true;
+});
+document.addEventListener('keyup',(e)=>{
+  if(e.key==='ArrowLeft')arcLeft=false;
+  if(e.key==='ArrowRight')arcRight=false;
+});
+</script>
+</body>
+</html>
